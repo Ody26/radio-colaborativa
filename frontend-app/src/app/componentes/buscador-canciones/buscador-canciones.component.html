@@ -1,0 +1,69 @@
+<ion-searchbar
+  placeholder="Busca por canción o artista"
+  [debounce]="400"
+  (ionInput)="buscar($event)"
+  aria-label="Buscar canciones"
+></ion-searchbar>
+
+@switch (estado().tipo) {
+  @case ('inicial') {
+    <div class="mensaje">
+      <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+      <p>Escribe al menos 2 letras para buscar en el catálogo.</p>
+    </div>
+  }
+  @case ('cargando') {
+    <ul class="resultados" aria-busy="true">
+      @for (indice of [1, 2, 3, 4]; track indice) {
+        <li class="pista">
+          <ion-skeleton-text class="portada" [animated]="true"></ion-skeleton-text>
+          <div class="datos">
+            <ion-skeleton-text class="linea-larga" [animated]="true"></ion-skeleton-text>
+            <ion-skeleton-text class="linea-corta" [animated]="true"></ion-skeleton-text>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+  @case ('error') {
+    <div class="mensaje" role="alert">
+      <p class="rc-error">{{ mensajeError() }}</p>
+    </div>
+  }
+  @case ('resultados') {
+    @for (pista of pistas(); track clave(pista)) {
+      @if ($first) {
+        <p class="fuente">Resultados de {{ proveedor() }}</p>
+      }
+      <div class="pista" role="group" [attr.aria-label]="pista.titulo + ' de ' + pista.artista">
+        <img class="portada" [src]="pista.portada_url" alt="" loading="lazy" />
+        <div class="datos">
+          <span class="titulo">{{ pista.titulo }}</span>
+          <span class="artista">{{ pista.artista }}</span>
+          <span class="duracion">
+            {{ pista.duracion <= 30 ? 'Preview 30 s' : formatearDuracion(pista.duracion) }}
+          </span>
+        </div>
+        <ion-button
+          fill="clear"
+          class="escuchar"
+          (click)="alternarPreview(pista)"
+          [attr.aria-label]="(escuchando() === clave(pista) ? 'Pausar ' : 'Escuchar ') + pista.titulo"
+        >
+          <ion-icon slot="icon-only" [name]="escuchando() === clave(pista) ? 'pause' : 'play'"></ion-icon>
+        </ion-button>
+        <ion-button
+          class="agregar"
+          (click)="agregar(pista)"
+          [attr.aria-label]="'Agregar ' + pista.titulo + ' a la cola'"
+        >
+          <ion-icon slot="icon-only" name="add"></ion-icon>
+        </ion-button>
+      </div>
+    } @empty {
+      <div class="mensaje">
+        <p>No encontramos canciones con esa búsqueda. Prueba con otro nombre o artista.</p>
+      </div>
+    }
+  }
+}
