@@ -113,3 +113,11 @@ ion-button.rc-boton {
   color: var(--ion-color-danger);
   font-size: 14px;
 }
+
+@media (min-width: 768px) {
+  ion-modal.modal-busqueda {
+    --width: 560px;
+    --height: min(720px, 85vh);
+    --border-radius: var(--rc-radio-grande);
+  }
+}
