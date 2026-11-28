@@ -50,7 +50,15 @@ MensajeChat        { id_mensaje, participante: Participante, texto, enviado_en }
 | DELETE | `/api/salas/{codigo}/cola/{id_elemento}/voto` | — | `ElementoCola` | Sí |
 | POST | `/internal/salas/{id_sala}/siguiente` | — | `{ elemento: ElementoCola \| null }` | Interna |
 
-Al agregar una canción solo se envía `proveedor` e `id_pista`; los metadatos los obtiene room-queue desde music-catalog.
+Reglas de la cola:
+
+- Al agregar una canción solo se envía `proveedor` e `id_pista` (solo dígitos); los metadatos los obtiene room-queue desde music-catalog.
+- Rechazos con 409: cola llena (50), canción ya en cola o sonando, o participante con 5 canciones pendientes.
+- `GET /cola` devuelve las canciones pendientes ordenadas: puntaje descendente y, en empate, la agregada primero. La que está sonando ya no aparece ni se puede votar (404).
+- Votar `PUT` con `{ valor: 1 | -1 }` crea o cambia el voto; `DELETE` lo retira. Ambos devuelven el `ElementoCola` actualizado con `mi_voto`.
+- Una canción puede volver a agregarse cuando termina de sonar, es decir, después del siguiente `/siguiente`.
+- `/siguiente` termina la canción que sonaba, saca de la cola la de mayor puntaje y la devuelve; con la cola vacía responde `{ "elemento": null }`.
+- Cada alta, voto o avance publica `cola.actualizada` con la cola completa sin `mi_voto`.
 
 ## music-catalog-service (:8001)
 
@@ -105,7 +113,7 @@ Efectos disponibles: `aplausos`, `risas`, `bocina`, `redoble`, `campana`, `abuch
 
 ## Redis
 
-Un único Redis compartido. Cada clave pertenece al servicio que la escribe; los demás solo la leen.
+Un único Redis compartido. Cada clave pertenece al servicio que la escribe; los demás solo la leen. Todas las claves de una sala vencen juntas (`claves_de_sala` en `shared`).
 
 | Clave | Tipo | Dueño |
 |---|---|---|
@@ -114,10 +122,14 @@ Un único Redis compartido. Cada clave pertenece al servicio que la escribe; los
 | `sala:{id_sala}:participantes` | Hash `id_participante → JSON` | room-queue |
 | `sala:{id_sala}:apodos` | Set | room-queue |
 | `sala:{id_sala}:cola` | Sorted Set `id_elemento → puntaje compuesto` | room-queue |
-| `sala:{id_sala}:elemento:{id_elemento}` | Hash | room-queue |
-| `sala:{id_sala}:votos:{id_elemento}` | Hash `id_participante → ±1` | room-queue |
-| `sala:{id_sala}:pistas_en_cola` | Set `proveedor:id_pista` | room-queue |
-| `sala:{id_sala}:secuencia` | String (contador) | room-queue |
+| `sala:{id_sala}:elementos` | Hash `id_elemento → JSON` (pista, quién la agregó, cuándo) | room-queue |
+| `sala:{id_sala}:origen_elementos` | Hash `id_elemento → proveedor:id_pista\|id_participante` | room-queue |
+| `sala:{id_sala}:conteos_votos` | Hash `id_elemento:favor` y `id_elemento:contra` | room-queue |
+| `sala:{id_sala}:votos` | Hash `id_elemento:id_participante → ±1` | room-queue |
+| `sala:{id_sala}:pistas_en_cola` | Set `proveedor:id_pista` (en cola o sonando) | room-queue |
+| `sala:{id_sala}:pendientes` | Hash `id_participante → canciones pendientes` | room-queue |
+| `sala:{id_sala}:secuencia` | String (contador de altas) | room-queue |
+| `sala:{id_sala}:sonando` | String `id_elemento` | room-queue |
 | `sala:{id_sala}:reproduccion` | Hash | realtime-sync |
 | `sala:{id_sala}:chat` | List (últimos 100) | realtime-sync |
 | `sala:{id_sala}:conexiones` | Hash `id_conexion → id_participante` | realtime-sync |
