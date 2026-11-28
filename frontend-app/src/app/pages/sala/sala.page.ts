@@ -20,6 +20,8 @@ import { addIcons } from 'ionicons';
 import { add, createOutline, exitOutline, musicalNotesOutline, shareSocialOutline } from 'ionicons/icons';
 
 import { BuscadorCancionesComponent } from '../../componentes/buscador-canciones/buscador-canciones.component';
+import type { SolicitudVoto } from '../../componentes/lista-cola/lista-cola.component';
+import { ListaColaComponent } from '../../componentes/lista-cola/lista-cola.component';
 import {
   AvataresParticipantesComponent,
   obtenerIniciales,
@@ -33,8 +35,11 @@ import type { Participante } from '../../core/modelos/sala';
 import { SesionService } from '../../core/sesion/sesion.service';
 import { APODO_MAXIMO, APODO_MINIMO } from '../../core/validacion/reglas';
 
+import { ColaService } from './cola.service';
+
 @Component({
   selector: 'app-sala',
+  providers: [ColaService],
   templateUrl: 'sala.page.html',
   styleUrls: ['sala.page.scss'],
   imports: [
@@ -52,6 +57,7 @@ import { APODO_MAXIMO, APODO_MINIMO } from '../../core/validacion/reglas';
     IonButtons,
     AvataresParticipantesComponent,
     BuscadorCancionesComponent,
+    ListaColaComponent,
     ViniloComponent,
   ],
 })
@@ -61,6 +67,7 @@ export class SalaPage implements OnInit {
   private readonly alertController = inject(AlertController);
   private readonly router = inject(Router);
   protected readonly sesion = inject(SesionService);
+  protected readonly cola = inject(ColaService);
   protected readonly obtenerIniciales = obtenerIniciales;
 
   readonly participantes = signal<Participante[]>([]);
@@ -74,6 +81,7 @@ export class SalaPage implements OnInit {
 
   ngOnInit(): void {
     this.cargarParticipantes();
+    this.cargarCola();
   }
 
   abrirParticipantes(): void {
@@ -111,9 +119,29 @@ export class SalaPage implements OnInit {
     this.busquedaAbierta.set(true);
   }
 
-  async seleccionarPista(pista: Pista): Promise<void> {
+  seleccionarPista(pista: Pista): void {
+    const sala = this.sesion.sala();
+    if (!sala) {
+      return;
+    }
     this.busquedaAbierta.set(false);
-    await this.avisos.informar(`Elegiste «${pista.titulo}». La cola de la sala estará disponible muy pronto.`);
+    this.cola.agregar(sala.codigo, pista).subscribe({
+      next: () => void this.avisos.informar(`«${pista.titulo}» se agregó a la cola`),
+      error: (error: unknown) => void this.avisos.advertir(obtenerMensajeError(error)),
+    });
+  }
+
+  votar({ elemento, valor }: SolicitudVoto): void {
+    const sala = this.sesion.sala();
+    if (!sala) {
+      return;
+    }
+    this.cola.votar(sala.codigo, elemento, valor).subscribe({
+      error: (error: unknown) => {
+        void this.avisos.advertir(obtenerMensajeError(error));
+        this.cargarCola();
+      },
+    });
   }
 
   async editarApodo(): Promise<void> {
@@ -156,6 +184,16 @@ export class SalaPage implements OnInit {
       error: (error: unknown) => void this.avisos.advertir(obtenerMensajeError(error)),
     });
     return true;
+  }
+
+  private cargarCola(): void {
+    const sala = this.sesion.sala();
+    if (!sala) {
+      return;
+    }
+    this.cola.cargar(sala.codigo).subscribe({
+      error: (error: unknown) => void this.avisos.advertir(obtenerMensajeError(error)),
+    });
   }
 
   private cargarParticipantes(): void {

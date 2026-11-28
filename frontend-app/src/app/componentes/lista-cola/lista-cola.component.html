@@ -1,0 +1,46 @@
+<ol class="cola">
+  @for (elemento of elementos(); track elemento.id_elemento; let posicion = $index) {
+    <li class="tarjeta">
+      <span class="posicion rc-display" [style.background]="fondosPosicion[posicion % fondosPosicion.length]">
+        {{ posicion + 1 }}
+      </span>
+      <img class="portada" [src]="elemento.pista.portada_url" alt="" loading="lazy" />
+      <div class="datos">
+        <span class="titulo">{{ elemento.pista.titulo }}</span>
+        <span class="detalle">
+          {{ elemento.pista.artista }} ·
+          @if (elemento.agregado_por.id_participante === idParticipante()) {
+            tú
+          } @else {
+            {{ elemento.agregado_por.apodo }}
+          }
+        </span>
+      </div>
+      <div class="votos" role="group" [attr.aria-label]="'Votos de ' + elemento.pista.titulo">
+        <button
+          type="button"
+          class="voto a-favor"
+          [class.activo]="elemento.mi_voto === 1"
+          [attr.aria-pressed]="elemento.mi_voto === 1"
+          [disabled]="enCurso().has(elemento.id_elemento)"
+          (click)="votar.emit({ elemento, valor: 1 })"
+          [attr.aria-label]="'Votar a favor de ' + elemento.pista.titulo"
+        >
+          <ion-icon name="chevron-up" aria-hidden="true"></ion-icon>
+        </button>
+        <span class="puntaje rc-display" aria-live="polite">{{ formatearPuntaje(elemento.puntaje) }}</span>
+        <button
+          type="button"
+          class="voto en-contra"
+          [class.activo]="elemento.mi_voto === -1"
+          [attr.aria-pressed]="elemento.mi_voto === -1"
+          [disabled]="enCurso().has(elemento.id_elemento)"
+          (click)="votar.emit({ elemento, valor: -1 })"
+          [attr.aria-label]="'Votar en contra de ' + elemento.pista.titulo"
+        >
+          <ion-icon name="chevron-down" aria-hidden="true"></ion-icon>
+        </button>
+      </div>
+    </li>
+  }
+</ol>
