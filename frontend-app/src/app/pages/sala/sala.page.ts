@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import {
   AlertController,
   IonButton,
+  IonButtons,
   IonContent,
   IonHeader,
   IonIcon,
@@ -18,6 +19,7 @@ import {
 import { addIcons } from 'ionicons';
 import { add, createOutline, exitOutline, musicalNotesOutline, shareSocialOutline } from 'ionicons/icons';
 
+import { BuscadorCancionesComponent } from '../../componentes/buscador-canciones/buscador-canciones.component';
 import {
   AvataresParticipantesComponent,
   obtenerIniciales,
@@ -26,6 +28,7 @@ import { ViniloComponent } from '../../componentes/vinilo/vinilo.component';
 import { obtenerMensajeError } from '../../core/api/mensaje-error';
 import { SalasApiService } from '../../core/api/salas-api.service';
 import { AvisosService } from '../../core/avisos/avisos.service';
+import type { Pista } from '../../core/modelos/catalogo';
 import type { Participante } from '../../core/modelos/sala';
 import { SesionService } from '../../core/sesion/sesion.service';
 import { APODO_MAXIMO, APODO_MINIMO } from '../../core/validacion/reglas';
@@ -46,7 +49,9 @@ import { APODO_MAXIMO, APODO_MINIMO } from '../../core/validacion/reglas';
     IonItem,
     IonLabel,
     IonNote,
+    IonButtons,
     AvataresParticipantesComponent,
+    BuscadorCancionesComponent,
     ViniloComponent,
   ],
 })
@@ -60,6 +65,8 @@ export class SalaPage implements OnInit {
 
   readonly participantes = signal<Participante[]>([]);
   readonly participantesAbiertos = signal(false);
+  readonly busquedaAbierta = signal(false);
+  protected readonly pantallaAncha = window.matchMedia('(min-width: 768px)').matches;
 
   constructor() {
     addIcons({ add, createOutline, exitOutline, musicalNotesOutline, shareSocialOutline });
@@ -100,8 +107,13 @@ export class SalaPage implements OnInit {
     }
   }
 
-  async agregarCancion(): Promise<void> {
-    await this.avisos.informar('La búsqueda de canciones llega muy pronto.');
+  agregarCancion(): void {
+    this.busquedaAbierta.set(true);
+  }
+
+  async seleccionarPista(pista: Pista): Promise<void> {
+    this.busquedaAbierta.set(false);
+    await this.avisos.informar(`Elegiste «${pista.titulo}». La cola de la sala estará disponible muy pronto.`);
   }
 
   async editarApodo(): Promise<void> {
