@@ -23,16 +23,11 @@ def generar_codigo() -> str:
 async def _contar_conectados(redis: Redis, id_sala: str) -> int:
     return len(set(await redis.hvals(claves.conexiones(id_sala))))
 
-async def _renovar_vigencia(redis: Redis, sala: SalaPublica) -> None:
+async def renovar_vigencia(redis: Redis, sala: SalaPublica) -> None:
     configuracion = obtener_configuracion_salas()
     vence = min(_ahora() + configuracion.ttl_inactividad, sala.fecha_expiracion)
     async with redis.pipeline(transaction=True) as pipeline:
-        for clave in (
-            claves.sala(sala.id_sala),
-            claves.codigo_sala(sala.codigo),
-            claves.participantes(sala.id_sala),
-            claves.apodos(sala.id_sala),
-        ):
+        for clave in claves.claves_de_sala(sala.id_sala, sala.codigo):
             pipeline.expireat(clave, vence)
         await pipeline.execute()
 
@@ -60,12 +55,18 @@ async def crear_sala(redis: Redis, nombre: str | None) -> SalaPublica:
         participantes_conectados=0,
     )
     await redis.hset(claves.sala(id_sala), mapping=sala.model_dump(mode="json", exclude={"participantes_conectados"}))
-    await _renovar_vigencia(redis, sala)
+    await renovar_vigencia(redis, sala)
     return sala
 
 async def obtener_sala(redis: Redis, codigo: str) -> SalaPublica:
     id_sala = await redis.get(claves.codigo_sala(codigo))
-    datos = await redis.hgetall(claves.sala(id_sala)) if id_sala else {}
+    if not id_sala:
+        raise RecursoNoEncontrado("La sala no existe o ya expiró")
+    return await obtener_sala_por_id(redis, id_sala)
+
+
+async def obtener_sala_por_id(redis: Redis, id_sala: str) -> SalaPublica:
+    datos = await redis.hgetall(claves.sala(id_sala))
     if not datos:
         raise RecursoNoEncontrado("La sala no existe o ya expiró")
     return SalaPublica(**datos, participantes_conectados=await _contar_conectados(redis, id_sala))
@@ -93,7 +94,7 @@ async def unirse_a_sala(redis: Redis, sala: SalaPublica, apodo: str | None) -> P
 
     participante = Participante(id_participante=uuid4().hex, apodo=apodo, unido_en=_ahora())
     await redis.hset(claves.participantes(sala.id_sala), participante.id_participante, participante.model_dump_json())
-    await _renovar_vigencia(redis, sala)
+    await renovar_vigencia(redis, sala)
     return participante
 
 async def cambiar_apodo(redis: Redis, sala: SalaPublica, id_participante: str, nuevo_apodo: str) -> Participante:
@@ -107,7 +108,7 @@ async def cambiar_apodo(redis: Redis, sala: SalaPublica, id_participante: str, n
 
     actualizado = participante.model_copy(update={"apodo": nuevo_apodo})
     await redis.hset(claves.participantes(sala.id_sala), id_participante, actualizado.model_dump_json())
-    await _renovar_vigencia(redis, sala)
+    await renovar_vigencia(redis, sala)
     await publicar_evento(redis, sala.id_sala, "participante.actualizado", actualizado.model_dump(mode="json"))
     return actualizado
 
