@@ -1,0 +1,37 @@
+<div class="mensajes" #contenedor aria-live="polite">
+  @for (mensaje of mensajes(); track mensaje.id_mensaje) {
+    @let propio = mensaje.participante.id_participante === idParticipante();
+    <div class="mensaje" [class.propio]="propio">
+      @if (!propio) {
+        <span class="autor">{{ mensaje.participante.apodo }}</span>
+      }
+      <p class="burbuja">{{ mensaje.texto }}</p>
+      <span class="hora">{{ hora(mensaje.enviado_en) }}</span>
+    </div>
+  } @empty {
+    <div class="vacio">
+      <ion-icon name="chatbubbles-outline" aria-hidden="true"></ion-icon>
+      <p>Aún no hay mensajes. ¡Saluda a la sala!</p>
+    </div>
+  }
+</div>
+
+<form class="redactar" [formGroup]="formulario" (ngSubmit)="enviarMensaje()">
+  <ion-input
+    class="rc-campo"
+    formControlName="texto"
+    fill="outline"
+    placeholder="Escribe en el chat…"
+    aria-label="Mensaje para la sala"
+    [maxlength]="longitudMaxima"
+    enterkeyhint="send"
+  ></ion-input>
+  <ion-button
+    type="submit"
+    class="boton-enviar"
+    [disabled]="!formulario.controls.texto.value.trim()"
+    aria-label="Enviar mensaje"
+  >
+    <ion-icon slot="icon-only" name="send"></ion-icon>
+  </ion-button>
+</form>

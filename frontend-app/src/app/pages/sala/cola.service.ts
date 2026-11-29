@@ -36,6 +36,13 @@ export class ColaService {
     );
   }
 
+  aplicarCola(cola: ElementoCola[]): void {
+    const misVotos = new Map(this.elementosActuales().map((elemento) => [elemento.id_elemento, elemento.mi_voto]));
+    this.elementosActuales.set(
+      ordenarCola(cola.map((elemento) => ({ ...elemento, mi_voto: misVotos.get(elemento.id_elemento) ?? 0 }))),
+    );
+  }
+
   private reemplazar(elemento: ElementoCola): void {
     this.elementosActuales.update((elementos) =>
       ordenarCola([...elementos.filter((actual) => actual.id_elemento !== elemento.id_elemento), elemento]),
