@@ -1,11 +1,12 @@
 import type { OnInit } from '@angular/core';
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   AlertController,
   IonButton,
   IonButtons,
   IonContent,
+  IonFooter,
   IonHeader,
   IonIcon,
   IonItem,
@@ -17,34 +18,54 @@ import {
   IonToolbar,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { add, createOutline, exitOutline, musicalNotesOutline, shareSocialOutline } from 'ionicons/icons';
+import {
+  add,
+  chatbubblesOutline,
+  createOutline,
+  exitOutline,
+  musicalNotesOutline,
+  shareSocialOutline,
+} from 'ionicons/icons';
 
-import { BuscadorCancionesComponent } from '../../componentes/buscador-canciones/buscador-canciones.component';
-import type { SolicitudVoto } from '../../componentes/lista-cola/lista-cola.component';
-import { ListaColaComponent } from '../../componentes/lista-cola/lista-cola.component';
 import {
   AvataresParticipantesComponent,
   obtenerIniciales,
 } from '../../componentes/avatares-participantes/avatares-participantes.component';
+import { BuscadorCancionesComponent } from '../../componentes/buscador-canciones/buscador-canciones.component';
+import type { SolicitudVoto } from '../../componentes/lista-cola/lista-cola.component';
+import { ListaColaComponent } from '../../componentes/lista-cola/lista-cola.component';
+import { PanelChatComponent } from '../../componentes/panel-chat/panel-chat.component';
+import { SoundboardComponent } from '../../componentes/soundboard/soundboard.component';
 import { ViniloComponent } from '../../componentes/vinilo/vinilo.component';
 import { obtenerMensajeError } from '../../core/api/mensaje-error';
 import { SalasApiService } from '../../core/api/salas-api.service';
 import { AvisosService } from '../../core/avisos/avisos.service';
 import type { Pista } from '../../core/modelos/catalogo';
-import type { Participante } from '../../core/modelos/sala';
 import { SesionService } from '../../core/sesion/sesion.service';
+import { TiempoRealService } from '../../core/tiempo-real/tiempo-real.service';
 import { APODO_MAXIMO, APODO_MINIMO } from '../../core/validacion/reglas';
 
 import { ColaService } from './cola.service';
+import { SalaEnVivoService } from './sala-en-vivo.service';
+
+const CONSULTA_PANTALLA_GRANDE = '(min-width: 992px)';
+const ETIQUETAS_CONEXION = {
+  conectado: 'En vivo',
+  conectando: 'Conectando…',
+  reconectando: 'Reconectando…',
+  desconectado: 'Sin conexión',
+} as const;
 
 @Component({
   selector: 'app-sala',
-  providers: [ColaService],
+  providers: [ColaService, TiempoRealService, SalaEnVivoService],
   templateUrl: 'sala.page.html',
   styleUrls: ['sala.page.scss'],
   imports: [
     IonContent,
+    IonFooter,
     IonButton,
+    IonButtons,
     IonIcon,
     IonModal,
     IonHeader,
@@ -54,10 +75,11 @@ import { ColaService } from './cola.service';
     IonItem,
     IonLabel,
     IonNote,
-    IonButtons,
     AvataresParticipantesComponent,
     BuscadorCancionesComponent,
     ListaColaComponent,
+    PanelChatComponent,
+    SoundboardComponent,
     ViniloComponent,
   ],
 })
@@ -68,25 +90,42 @@ export class SalaPage implements OnInit {
   private readonly router = inject(Router);
   protected readonly sesion = inject(SesionService);
   protected readonly cola = inject(ColaService);
+  protected readonly enVivo = inject(SalaEnVivoService);
   protected readonly obtenerIniciales = obtenerIniciales;
 
-  readonly participantes = signal<Participante[]>([]);
   readonly participantesAbiertos = signal(false);
   readonly busquedaAbierta = signal(false);
+  readonly chatAbierto = signal(false);
+  readonly pantallaGrande = signal(window.matchMedia(CONSULTA_PANTALLA_GRANDE).matches);
+  private readonly mensajesLeidos = signal(0);
+
   protected readonly pantallaAncha = window.matchMedia('(min-width: 768px)').matches;
+  protected readonly etiquetaConexion = computed(() => ETIQUETAS_CONEXION[this.enVivo.conexion()]);
+  protected readonly ultimoMensaje = computed(() => this.enVivo.mensajes().at(-1) ?? null);
+  protected readonly mensajesNuevos = computed(() =>
+    this.chatAbierto() ? 0 : Math.max(this.enVivo.mensajes().length - this.mensajesLeidos(), 0),
+  );
 
   constructor() {
-    addIcons({ add, createOutline, exitOutline, musicalNotesOutline, shareSocialOutline });
+    addIcons({ add, chatbubblesOutline, createOutline, exitOutline, musicalNotesOutline, shareSocialOutline });
+    const consulta = window.matchMedia(CONSULTA_PANTALLA_GRANDE);
+    const alCambiar = (evento: MediaQueryListEvent) => this.pantallaGrande.set(evento.matches);
+    consulta.addEventListener('change', alCambiar);
+    inject(DestroyRef).onDestroy(() => consulta.removeEventListener('change', alCambiar));
   }
 
   ngOnInit(): void {
-    this.cargarParticipantes();
     this.cargarCola();
+    this.enVivo.iniciar();
   }
 
-  abrirParticipantes(): void {
-    this.cargarParticipantes();
-    this.participantesAbiertos.set(true);
+  abrirChat(): void {
+    this.chatAbierto.set(true);
+  }
+
+  cerrarChat(): void {
+    this.mensajesLeidos.set(this.enVivo.mensajes().length);
+    this.chatAbierto.set(false);
   }
 
   async compartir(): Promise<void> {
@@ -178,7 +217,7 @@ export class SalaPage implements OnInit {
     this.salasApi.cambiarApodo(sala.codigo, limpio).subscribe({
       next: (sesion) => {
         this.sesion.guardar(sesion);
-        this.cargarParticipantes();
+        this.enVivo.actualizarToken(sesion.token);
         void this.avisos.informar(`Ahora eres ${sesion.participante.apodo}`);
       },
       error: (error: unknown) => void this.avisos.advertir(obtenerMensajeError(error)),
@@ -192,17 +231,6 @@ export class SalaPage implements OnInit {
       return;
     }
     this.cola.cargar(sala.codigo).subscribe({
-      error: (error: unknown) => void this.avisos.advertir(obtenerMensajeError(error)),
-    });
-  }
-
-  private cargarParticipantes(): void {
-    const sala = this.sesion.sala();
-    if (!sala) {
-      return;
-    }
-    this.salasApi.listarParticipantes(sala.codigo).subscribe({
-      next: (participantes) => this.participantes.set(participantes),
       error: (error: unknown) => void this.avisos.advertir(obtenerMensajeError(error)),
     });
   }

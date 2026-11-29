@@ -2,16 +2,21 @@
   <main class="rc-pagina sala">
     <header class="encabezado">
       <div class="titulo">
-        <span class="etiqueta"> Sala <strong class="rc-codigo">{{ sesion.sala()?.codigo }}</strong> </span>
+        <span class="etiqueta">
+          Sala <strong class="rc-codigo">{{ sesion.sala()?.codigo }}</strong>
+          <span class="conexion" [class.en-vivo]="enVivo.conexion() === 'conectado'" role="status">
+            {{ etiquetaConexion() }}
+          </span>
+        </span>
         <h1>{{ sesion.sala()?.nombre }}</h1>
       </div>
       <button
         class="boton-avatares"
         type="button"
-        (click)="abrirParticipantes()"
-        [attr.aria-label]="'Ver participantes (' + participantes().length + ')'"
+        (click)="participantesAbiertos.set(true)"
+        [attr.aria-label]="'Ver participantes (' + enVivo.participantes().length + ')'"
       >
-        <app-avatares-participantes [participantes]="participantes()" />
+        <app-avatares-participantes [participantes]="enVivo.participantes()" />
       </button>
       <ion-button class="boton-redondo" shape="round" (click)="compartir()" aria-label="Compartir enlace de la sala">
         <ion-icon slot="icon-only" name="share-social-outline"></ion-icon>
@@ -31,31 +36,29 @@
     </div>
 
     <div class="columnas">
-      <div class="columna-principal">
-        <section class="rc-tarjeta-oscura sonando" aria-live="polite">
-          <app-vinilo [tamano]="72" />
-          <div>
-            <span class="estado">Sala en espera</span>
-            <h2>Aún no suena nada</h2>
-            <p>Agrega la primera canción y empezará para todos al instante.</p>
-          </div>
-        </section>
+      <section class="rc-tarjeta-oscura sonando" aria-live="polite">
+        <app-vinilo [tamano]="72" />
+        <div>
+          <span class="estado">Sala en espera</span>
+          <h2>Aún no suena nada</h2>
+          <p>Agrega la primera canción y empezará para todos al instante.</p>
+        </div>
+      </section>
 
-        <aside class="rc-tarjeta panel-participantes" aria-label="Participantes de la sala">
-          <h2>En la sala · {{ participantes().length }}</h2>
-          <ul>
-            @for (participante of participantes(); track participante.id_participante) {
-            <li>
-              <span class="avatar-lista" aria-hidden="true">{{ obtenerIniciales(participante.apodo) }}</span>
-              <span class="apodo">{{ participante.apodo }}</span>
-              @if (participante.id_participante === sesion.participante()?.id_participante) {
-              <span class="tu">Tú</span>
-              }
-            </li>
+      <aside class="rc-tarjeta panel-participantes" aria-label="Participantes conectados">
+        <h2>En la sala · {{ enVivo.participantes().length }}</h2>
+        <ul>
+          @for (participante of enVivo.participantes(); track participante.id_participante) {
+          <li>
+            <span class="avatar-lista" aria-hidden="true">{{ obtenerIniciales(participante.apodo) }}</span>
+            <span class="apodo">{{ participante.apodo }}</span>
+            @if (participante.id_participante === sesion.participante()?.id_participante) {
+            <span class="tu">Tú</span>
             }
-          </ul>
-        </aside>
-      </div>
+          </li>
+          }
+        </ul>
+      </aside>
 
       <div class="columna-cola">
         <div class="cabecera-cola">
@@ -84,7 +87,28 @@
         </section>
         }
       </div>
+
+      @if (pantallaGrande()) {
+      <div class="panel-en-vivo">
+        <section class="rc-tarjeta">
+          <h2>Reacciones</h2>
+          <app-soundboard (lanzado)="enVivo.lanzarEfecto($event)" />
+        </section>
+        <section class="rc-tarjeta chat-lateral" aria-label="Chat de la sala">
+          <h2>Chat</h2>
+          <app-panel-chat
+            [mensajes]="enVivo.mensajes()"
+            [idParticipante]="sesion.participante()?.id_participante ?? null"
+            (enviar)="enVivo.enviarMensaje($event)"
+          />
+        </section>
+      </div>
+      }
     </div>
+
+    @if (enVivo.efectoReciente(); as efecto) {
+    <div class="aviso-efecto" role="status"><strong>{{ efecto.apodo }}</strong> lanzó {{ efecto.etiqueta }}</div>
+    }
   </main>
 
   <ion-modal
@@ -118,12 +142,12 @@
     <ng-template>
       <ion-header class="ion-no-border">
         <ion-toolbar>
-          <ion-title>En la sala · {{ participantes().length }}</ion-title>
+          <ion-title>En la sala · {{ enVivo.participantes().length }}</ion-title>
         </ion-toolbar>
       </ion-header>
       <ion-content>
         <ion-list lines="none">
-          @for (participante of participantes(); track participante.id_participante) {
+          @for (participante of enVivo.participantes(); track participante.id_participante) {
           <ion-item>
             <span class="avatar-lista" slot="start" aria-hidden="true">{{ obtenerIniciales(participante.apodo) }}</span>
             <ion-label>{{ participante.apodo }}</ion-label>
@@ -136,4 +160,39 @@
       </ion-content>
     </ng-template>
   </ion-modal>
+
+  <ion-modal [isOpen]="chatAbierto()" [initialBreakpoint]="0.85" [breakpoints]="[0, 0.85]" (didDismiss)="cerrarChat()">
+    <ng-template>
+      <ion-header class="ion-no-border">
+        <ion-toolbar>
+          <ion-title>Chat de la sala</ion-title>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding contenido-chat">
+        <app-panel-chat
+          [mensajes]="enVivo.mensajes()"
+          [idParticipante]="sesion.participante()?.id_participante ?? null"
+          (enviar)="enVivo.enviarMensaje($event)"
+        />
+      </ion-content>
+    </ng-template>
+  </ion-modal>
 </ion-content>
+
+@if (!pantallaGrande()) {
+<ion-footer class="ion-no-border pie">
+  <app-soundboard (lanzado)="enVivo.lanzarEfecto($event)" />
+  <button type="button" class="barra-chat" (click)="abrirChat()">
+    <span class="vista-previa">
+      @if (ultimoMensaje(); as mensaje) {
+      <strong>{{ mensaje.participante.apodo }}:</strong> {{ mensaje.texto }} } @else { Escribe algo a la sala… }
+    </span>
+    <span class="abrir-chat">
+      <ion-icon name="chatbubbles-outline" aria-hidden="true"></ion-icon>
+      Chat @if (mensajesNuevos() > 0) {
+      <span class="nuevos">{{ mensajesNuevos() }}</span>
+      }
+    </span>
+  </button>
+</ion-footer>
+}
