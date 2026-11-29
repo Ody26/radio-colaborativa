@@ -97,7 +97,7 @@ Todos los mensajes, en ambos sentidos, usan el sobre:
 
 | tipo | datos |
 |---|---|
-| `sala.estado` | `{ sala, participantes, reproduccion: EstadoReproduccion, mensajes: MensajeChat[] }` (tras autenticar y al reconectar) |
+| `sala.estado` | `{ sala: { id_sala, codigo, nombre, participantes_conectados }, participantes: Participante[] (solo conectados), reproduccion: EstadoReproduccion, mensajes: MensajeChat[] }` (tras autenticar y al reconectar) |
 | `participante.unido` / `participante.salio` / `participante.actualizado` | `Participante` |
 | `cola.actualizada` | `{ cola: ElementoCola[] }` sin `mi_voto`; el cliente lo conserva por su cuenta |
 | `chat.mensaje` | `MensajeChat` |
@@ -107,7 +107,12 @@ Todos los mensajes, en ambos sentidos, usan el sobre:
 | `tiempo.pong` | `{ cliente_ms, servidor_ms }` |
 | `error` | `{ detalle, reintentar_en? }` |
 
-Códigos de cierre: `4401` token inválido, `4404` sala inexistente, `4409` sala llena.
+Códigos de cierre: `4401` token inválido, de otra sala o sin autenticar a tiempo; `4404` sala inexistente; `4409` sala llena.
+
+- Todos los avisos a la sala (chat, efectos, participantes, cola) viajan por Pub/Sub, por lo que el emisor también los recibe. El orden entre `sala.estado` y los primeros avisos no está garantizado.
+- `participante.unido` y `participante.salio` solo se emiten con la primera conexión y la última desconexión de cada participante (puede tener varias pestañas abiertas).
+- El chat acepta texto plano con saltos de línea; la sala conserva los últimos 100 mensajes.
+- Los errores (`error`) solo los recibe quien envió el mensaje que los causó.
 
 Efectos disponibles: `aplausos`, `risas`, `bocina`, `redoble`, `campana`, `abucheo`.
 

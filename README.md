@@ -54,9 +54,13 @@ Las pruebas de los servicios usan un Redis simulado, por lo que no necesitan Doc
 ```bash
 python -m venv .venv
 .venv\Scripts\activate
-pip install -r requirements-dev.txt -r services/room-queue-service/requirements.txt
+pip install -r requirements-dev.txt -r services/room-queue-service/requirements.txt -r services/music-catalog-service/requirements.txt -r services/realtime-sync-service/requirements.txt
 cd services/room-queue-service
 python -m pytest              # usa el pytest del entorno virtual
+cd ../music-catalog-service
+python -m pytest
+cd ../realtime-sync-service
+python -m pytest
 ```
 
 ## Estructura

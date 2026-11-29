@@ -28,7 +28,7 @@ class LimiteFrecuenciaExcedido(ErrorDominio):
         super().__init__(f"Vas muy rápido. Espera {reintentar_en} s antes de volver a intentarlo.")
         self.reintentar_en = reintentar_en
 
-def _mensaje_validacion(error: dict) -> str:
+def mensaje_validacion(error: dict) -> str:
     campo = error["loc"][-1] if error.get("loc") else "dato"
     match error.get("type"):
         case "missing":
@@ -49,7 +49,7 @@ def registrar_manejadores_errores(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def manejar_error_validacion(_: Request, error: RequestValidationError) -> JSONResponse:
         errores = error.errors()
-        detalle = _mensaje_validacion(errores[0]) if errores else "Datos inválidos"
+        detalle = mensaje_validacion(errores[0]) if errores else "Datos inválidos"
         return JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content={"detail": detalle})
 
     @app.exception_handler(RedisError)
