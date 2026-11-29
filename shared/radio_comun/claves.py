@@ -52,6 +52,10 @@ def elemento_sonando(id_sala: str) -> str:
     return f"sala:{id_sala}:sonando"
 
 
+def chat(id_sala: str) -> str:
+    return f"sala:{id_sala}:chat"
+
+
 def claves_de_sala(id_sala: str, codigo: str) -> list[str]:
     return [
         sala(id_sala),
@@ -67,4 +71,6 @@ def claves_de_sala(id_sala: str, codigo: str) -> list[str]:
         pendientes_por_participante(id_sala),
         secuencia(id_sala),
         elemento_sonando(id_sala),
+        chat(id_sala),
+        conexiones(id_sala),
     ]
