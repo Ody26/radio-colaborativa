@@ -36,6 +36,10 @@ class Ping(BaseModel):
     cliente_ms: int
 
 
+class ReporteFallo(BaseModel):
+    id_elemento: str
+
+
 class Participante(BaseModel):
     id_participante: str
     apodo: str

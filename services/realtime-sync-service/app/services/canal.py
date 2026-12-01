@@ -30,15 +30,16 @@ from app.schemas.mensajes import (
     Autenticar,
     EnviarChat,
     EnviarEfecto,
-    EstadoReproduccion,
     MensajeChat,
     Participante,
     Ping,
+    ReporteFallo,
     Sobre,
     sobre,
 )
 from app.services import sala
 from app.services.conexiones import Conexion
+from app.services.reproduccion import ReproductorSalas, obtener_estado
 
 
 class CierreCanal(Exception):
@@ -98,13 +99,13 @@ async def estado_inicial(redis: Redis, id_sala: str) -> dict[str, Any]:
             "participantes": [
                 participante.model_dump(mode="json") for participante in await sala.participantes_conectados(redis, id_sala)
             ],
-            "reproduccion": EstadoReproduccion().model_dump(mode="json"),
+            "reproduccion": (await obtener_estado(redis, id_sala)).model_dump(mode="json"),
             "mensajes": [json.loads(mensaje) for mensaje in mensajes],
         },
     )
 
 
-async def atender(redis: Redis, conexion: Conexion, texto: str) -> None:
+async def atender(redis: Redis, reproductor: ReproductorSalas, conexion: Conexion, texto: str) -> None:
     try:
         mensaje = Sobre.model_validate_json(texto)
         match mensaje.tipo:
@@ -112,6 +113,9 @@ async def atender(redis: Redis, conexion: Conexion, texto: str) -> None:
                 await _enviar_chat(redis, conexion, EnviarChat.model_validate(mensaje.datos).texto)
             case "efecto.enviar":
                 await _enviar_efecto(redis, conexion, EnviarEfecto.model_validate(mensaje.datos).id_efecto)
+            case "reproduccion.fallo":
+                reporte = ReporteFallo.model_validate(mensaje.datos)
+                await reproductor.reportar_fallo(conexion.id_sala, conexion.id_participante, reporte.id_elemento)
             case "tiempo.ping":
                 ping = Ping.model_validate(mensaje.datos)
                 await conexion.enviar(

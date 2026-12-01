@@ -10,6 +10,7 @@ async def canal_sala(websocket: WebSocket, codigo: str) -> None:
     await websocket.accept()
     redis = websocket.app.state.redis
     gestor = websocket.app.state.gestor
+    reproductor = websocket.app.state.reproductor
 
     try:
         conexion = await canal.autenticar(websocket, redis, codigo.upper())
@@ -21,8 +22,9 @@ async def canal_sala(websocket: WebSocket, codigo: str) -> None:
     try:
         await canal.registrar(redis, conexion)
         await conexion.enviar(await canal.estado_inicial(redis, conexion.id_sala))
+        reproductor.programar_revision(conexion.id_sala)
         while True:
-            await canal.atender(redis, conexion, await websocket.receive_text())
+            await canal.atender(redis, reproductor, conexion, await websocket.receive_text())
     except WebSocketDisconnect:
         pass
     finally:
