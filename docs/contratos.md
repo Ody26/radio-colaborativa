@@ -114,6 +114,16 @@ Códigos de cierre: `4401` token inválido, de otra sala o sin autenticar a tiem
 - El chat acepta texto plano con saltos de línea; la sala conserva los últimos 100 mensajes.
 - Los errores (`error`) solo los recibe quien envió el mensaje que los causó.
 
+### Reproducción sincronizada
+
+- realtime-sync es el reloj oficial. `iniciado_en_ms` es la hora del servidor (ms desde época) en que empieza la canción; el segundo vigente es `(hora_servidor − iniciado_en_ms) / 1000`.
+- Cada canción empieza 1,5 s después de anunciarse, para que los clientes carguen el audio.
+- Cada segundo se revisan las salas con oyentes conectados: si la canción terminó se pide la siguiente a room-queue; si la sala está en espera y hay canciones en cola, empieza de inmediato. Un `cola.actualizada` también dispara la revisión.
+- Antes de reproducir se refresca la pista en music-catalog, porque las URL de audio de Deezer caducan.
+- Los clientes calculan su desfase con el reloj del servidor usando `tiempo.ping` / `tiempo.pong`.
+- `reproduccion.fallo` con `{ id_elemento }`: si lo reporta al menos la mitad de los oyentes conectados (mínimo uno), se emite `reproduccion.omitida` y se avanza. Los reportes de una canción que ya no suena se ignoran.
+- Al reconectarse, `sala.estado` trae la reproducción vigente.
+
 Efectos disponibles: `aplausos`, `risas`, `bocina`, `redoble`, `campana`, `abucheo`.
 
 ## Redis
@@ -135,7 +145,9 @@ Un único Redis compartido. Cada clave pertenece al servicio que la escribe; los
 | `sala:{id_sala}:pendientes` | Hash `id_participante → canciones pendientes` | room-queue |
 | `sala:{id_sala}:secuencia` | String (contador de altas) | room-queue |
 | `sala:{id_sala}:sonando` | String `id_elemento` | room-queue |
-| `sala:{id_sala}:reproduccion` | Hash | realtime-sync |
+| `sala:{id_sala}:reproduccion` | Hash `estado`, `elemento` (JSON), `iniciado_en_ms`, `duracion` | realtime-sync |
+| `sala:{id_sala}:reportes_fallo` | Set de participantes que reportaron fallo de la canción actual | realtime-sync |
+| `sala:{id_sala}:bloqueo_avance` | String con TTL de 5 s, evita dos avances simultáneos | realtime-sync |
 | `sala:{id_sala}:chat` | List (últimos 100) | realtime-sync |
 | `sala:{id_sala}:conexiones` | Hash `id_conexion → id_participante` | realtime-sync |
 | `catalogo:busqueda:{proveedor}:{limite}:{consulta}` | String JSON con TTL | music-catalog |

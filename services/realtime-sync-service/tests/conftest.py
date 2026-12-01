@@ -1,6 +1,7 @@
 import os
 
 os.environ["JWT_SECRET_KEY"] = "clave-de-pruebas-con-longitud-suficiente-para-hs256"
+os.environ["CLAVE_SERVICIOS_INTERNOS"] = "clave-interna-de-pruebas"
 
 import json
 import time

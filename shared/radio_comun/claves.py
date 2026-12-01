@@ -56,6 +56,18 @@ def chat(id_sala: str) -> str:
     return f"sala:{id_sala}:chat"
 
 
+def reproduccion(id_sala: str) -> str:
+    return f"sala:{id_sala}:reproduccion"
+
+
+def reportes_fallo(id_sala: str) -> str:
+    return f"sala:{id_sala}:reportes_fallo"
+
+
+def bloqueo_avance(id_sala: str) -> str:
+    return f"sala:{id_sala}:bloqueo_avance"
+
+
 def claves_de_sala(id_sala: str, codigo: str) -> list[str]:
     return [
         sala(id_sala),
@@ -73,4 +85,6 @@ def claves_de_sala(id_sala: str, codigo: str) -> list[str]:
         elemento_sonando(id_sala),
         chat(id_sala),
         conexiones(id_sala),
+        reproduccion(id_sala),
+        reportes_fallo(id_sala),
     ]

@@ -35,6 +35,9 @@ class GestorConexiones:
         if not conexiones:
             del self._por_sala[conexion.id_sala]
 
+    def salas_activas(self) -> list[str]:
+        return list(self._por_sala)
+
     async def difundir(self, id_sala: str, mensaje: str) -> None:
         for conexion in list(self._por_sala.get(id_sala, {}).values()):
             try:

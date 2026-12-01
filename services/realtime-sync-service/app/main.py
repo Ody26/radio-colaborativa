@@ -2,6 +2,7 @@ import asyncio
 import contextlib
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from radio_comun.configuracion import obtener_origenes_cors, obtener_url_redis
@@ -10,9 +11,12 @@ from radio_comun.redis_cliente import crear_cliente_redis
 from radio_comun.salud import crear_router_salud
 from radio_comun.seguridad import obtener_configuracion_jwt
 
+from app.configuracion import obtener_configuracion_servicios
 from app.routers import canal
 from app.services.conexiones import GestorConexiones
 from app.services.puente_eventos import retransmitir_eventos
+from app.services.reproduccion import ReproductorSalas
+from app.services.servicios_internos import ServiciosInternos
 
 NOMBRE_SERVICIO = "realtime-sync-service"
 
@@ -20,15 +24,26 @@ NOMBRE_SERVICIO = "realtime-sync-service"
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     obtener_configuracion_jwt()
+    obtener_configuracion_servicios()
     app.state.redis = crear_cliente_redis(obtener_url_redis())
+    app.state.http = httpx.AsyncClient(timeout=httpx.Timeout(8.0, connect=3.0))
     app.state.gestor = GestorConexiones()
-    puente = asyncio.create_task(retransmitir_eventos(app.state.redis, app.state.gestor))
+    app.state.reproductor = ReproductorSalas(app.state.redis, app.state.gestor, ServiciosInternos(app.state.http))
+    tareas = [
+        asyncio.create_task(
+            retransmitir_eventos(app.state.redis, app.state.gestor, app.state.reproductor.programar_revision)
+        ),
+        asyncio.create_task(app.state.reproductor.vigilar()),
+    ]
     try:
         yield
     finally:
-        puente.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await puente
+        for tarea in tareas:
+            tarea.cancel()
+        for tarea in tareas:
+            with contextlib.suppress(asyncio.CancelledError):
+                await tarea
+        await app.state.http.aclose()
         await app.state.redis.aclose()
 
 
