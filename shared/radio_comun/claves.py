@@ -68,6 +68,10 @@ def bloqueo_avance(id_sala: str) -> str:
     return f"sala:{id_sala}:bloqueo_avance"
 
 
+def latidos(id_sala: str) -> str:
+    return f"sala:{id_sala}:latidos"
+
+
 def claves_de_sala(id_sala: str, codigo: str) -> list[str]:
     return [
         sala(id_sala),
@@ -87,4 +91,5 @@ def claves_de_sala(id_sala: str, codigo: str) -> list[str]:
         conexiones(id_sala),
         reproduccion(id_sala),
         reportes_fallo(id_sala),
+        latidos(id_sala),
     ]
