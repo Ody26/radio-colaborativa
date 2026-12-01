@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import timedelta
 from functools import lru_cache
 
 from decouple import config
@@ -20,6 +21,8 @@ CIERRE_SALA_INEXISTENTE = 4404
 CIERRE_SALA_LLENA = 4409
 
 INTERVALO_VIGILANCIA_SEGUNDOS = 1.0
+INTERVALO_VIGENCIA_SEGUNDOS = 30.0
+LATIDO_PERDIDO_MS = 90_000
 MARGEN_INICIO_MS = 1500
 DURACION_BLOQUEO_AVANCE_MS = 5000
 
@@ -41,3 +44,11 @@ def obtener_configuracion_servicios() -> ConfiguracionServicios:
         url_music_catalog=config("URL_MUSIC_CATALOG_SERVICE", default="http://localhost:8001").rstrip("/"),
         clave_interna=clave,
     )
+
+
+@lru_cache
+def obtener_ttl_inactividad() -> timedelta:
+    horas = config("TTL_SALA_INACTIVA_HORAS", default=2, cast=int)
+    if horas <= 0:
+        raise ValueError("TTL_SALA_INACTIVA_HORAS debe ser positivo")
+    return timedelta(hours=horas)

@@ -38,6 +38,17 @@ class GestorConexiones:
     def salas_activas(self) -> list[str]:
         return list(self._por_sala)
 
+    def conexiones_de(self, id_sala: str) -> list[Conexion]:
+        return list(self._por_sala.get(id_sala, {}).values())
+
+    async def cerrar_sala(self, id_sala: str, codigo_cierre: int, motivo: str) -> None:
+        for conexion in self.conexiones_de(id_sala):
+            try:
+                await conexion.websocket.close(code=codigo_cierre, reason=motivo)
+            except Exception:  # noqa: BLE001 - el cliente pudo haberse ido antes del cierre
+                logger.info("La conexión %s ya estaba cerrada", conexion.id_conexion)
+            self.quitar(conexion)
+
     async def difundir(self, id_sala: str, mensaje: str) -> None:
         for conexion in list(self._por_sala.get(id_sala, {}).values()):
             try:
