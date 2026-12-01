@@ -25,7 +25,7 @@ async def canal_sala(websocket: WebSocket, codigo: str) -> None:
         reproductor.programar_revision(conexion.id_sala)
         while True:
             await canal.atender(redis, reproductor, conexion, await websocket.receive_text())
-    except WebSocketDisconnect:
+    except (WebSocketDisconnect, RuntimeError):
         pass
     finally:
         gestor.quitar(conexion)

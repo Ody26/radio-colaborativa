@@ -11,12 +11,13 @@ from radio_comun.redis_cliente import crear_cliente_redis
 from radio_comun.salud import crear_router_salud
 from radio_comun.seguridad import obtener_configuracion_jwt
 
-from app.configuracion import obtener_configuracion_servicios
+from app.configuracion import obtener_configuracion_servicios, obtener_ttl_inactividad
 from app.routers import canal
 from app.services.conexiones import GestorConexiones
 from app.services.puente_eventos import retransmitir_eventos
 from app.services.reproduccion import ReproductorSalas
 from app.services.servicios_internos import ServiciosInternos
+from app.services.vigencia import GuardianSalas
 
 NOMBRE_SERVICIO = "realtime-sync-service"
 
@@ -25,6 +26,7 @@ NOMBRE_SERVICIO = "realtime-sync-service"
 async def lifespan(app: FastAPI):
     obtener_configuracion_jwt()
     obtener_configuracion_servicios()
+    obtener_ttl_inactividad()
     app.state.redis = crear_cliente_redis(obtener_url_redis())
     app.state.http = httpx.AsyncClient(timeout=httpx.Timeout(8.0, connect=3.0))
     app.state.gestor = GestorConexiones()
@@ -34,6 +36,7 @@ async def lifespan(app: FastAPI):
             retransmitir_eventos(app.state.redis, app.state.gestor, app.state.reproductor.programar_revision)
         ),
         asyncio.create_task(app.state.reproductor.vigilar()),
+        asyncio.create_task(GuardianSalas(app.state.redis, app.state.gestor).vigilar()),
     ]
     try:
         yield
