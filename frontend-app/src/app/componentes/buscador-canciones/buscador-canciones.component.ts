@@ -9,6 +9,7 @@ import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { CatalogoApiService } from '../../core/api/catalogo-api.service';
 import { obtenerMensajeError } from '../../core/api/mensaje-error';
 import type { Pista, Proveedor } from '../../core/modelos/catalogo';
+import { formatearDuracion } from '../../core/utilidades/tiempo';
 import { BUSQUEDA_MAXIMA, BUSQUEDA_MINIMA } from '../../core/validacion/reglas';
 
 type EstadoBusqueda =
@@ -18,11 +19,6 @@ type EstadoBusqueda =
   | { tipo: 'resultados'; pistas: Pista[]; proveedor: Proveedor };
 
 const NOMBRES_PROVEEDOR: Record<Proveedor, string> = { deezer: 'Deezer', jamendo: 'Jamendo' };
-
-export function formatearDuracion(segundos: number): string {
-  const minutos = Math.floor(segundos / 60);
-  return `${minutos}:${String(segundos % 60).padStart(2, '0')}`;
-}
 
 @Component({
   selector: 'app-buscador-canciones',
