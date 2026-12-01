@@ -11,6 +11,7 @@ import type { EventoServidor, MensajeChat, MotivoCierre } from '../../core/tiemp
 import { TiempoRealService } from '../../core/tiempo-real/tiempo-real.service';
 
 import { ColaService } from './cola.service';
+import { ReproductorService } from './reproductor.service';
 
 const MAXIMO_MENSAJES = 100;
 const DURACION_AVISO_EFECTO_MS = 2500;
@@ -24,6 +25,7 @@ export interface EfectoReciente {
 export class SalaEnVivoService {
   private readonly tiempoReal = inject(TiempoRealService);
   private readonly cola = inject(ColaService);
+  private readonly reproductor = inject(ReproductorService);
   private readonly sonidos = inject(EfectosSonidoService);
   private readonly sesion = inject(SesionService);
   private readonly avisos = inject(AvisosService);
@@ -75,6 +77,7 @@ export class SalaEnVivoService {
       case 'sala.estado':
         this.participantes.set(evento.datos.participantes);
         this.mensajes.set(evento.datos.mensajes);
+        this.reproductor.aplicar(evento.datos.reproduccion);
         if (this.estadosRecibidos++ > 0) {
           this.recargarCola();
         }
@@ -104,6 +107,12 @@ export class SalaEnVivoService {
         break;
       case 'efecto.reproducir':
         this.mostrarEfecto(evento.datos.id_efecto, evento.datos.participante.apodo);
+        break;
+      case 'reproduccion.estado':
+        this.reproductor.aplicar(evento.datos);
+        break;
+      case 'reproduccion.omitida':
+        void this.avisos.informar(evento.datos.motivo);
         break;
       case 'error':
         void this.avisos.advertir(evento.datos.detalle);
