@@ -37,12 +37,59 @@
 
     <div class="columnas">
       <section class="rc-tarjeta-oscura sonando" aria-live="polite">
+        @if (reproductor.elemento(); as elemento) {
+        <app-vinilo
+          [tamano]="72"
+          [girando]="!reproductor.bloqueado() && !reproductor.cargando()"
+          [portada]="elemento.pista.portada_url"
+        />
+        <div class="detalle-sonando">
+          <span class="estado">{{ estadoSonando() }}</span>
+          <h2>{{ elemento.pista.titulo }}</h2>
+          <p>{{ elemento.pista.artista }} · puesta por {{ elemento.agregado_por.apodo }}</p>
+          <div class="progreso">
+            <span>{{ formatearDuracion(reproductor.posicion()) }}</span>
+            <div
+              class="barra"
+              role="progressbar"
+              aria-label="Avance de la canción"
+              [attr.aria-valuenow]="porcentajeEntero()"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <div class="relleno" [style.width.%]="reproductor.porcentaje()"></div>
+            </div>
+            <span>{{ formatearDuracion(reproductor.estado().duracion ?? 0) }}</span>
+          </div>
+          <div class="controles">
+            @if (reproductor.bloqueado()) {
+            <ion-button class="boton-escuchar" color="tertiary" (click)="reproductor.desbloquear()">
+              <ion-icon slot="start" name="play-circle"></ion-icon>
+              Escuchar con la sala
+            </ion-button>
+            }
+            <ion-button
+              fill="clear"
+              class="boton-silencio"
+              (click)="reproductor.alternarSilencio()"
+              [attr.aria-label]="reproductor.silenciado() ? 'Activar sonido' : 'Silenciar'"
+              [attr.aria-pressed]="reproductor.silenciado()"
+            >
+              <ion-icon
+                slot="icon-only"
+                [name]="reproductor.silenciado() ? 'volume-mute-outline' : 'volume-high-outline'"
+              ></ion-icon>
+            </ion-button>
+          </div>
+        </div>
+        } @else {
         <app-vinilo [tamano]="72" />
         <div>
           <span class="estado">Sala en espera</span>
           <h2>Aún no suena nada</h2>
           <p>Agrega la primera canción y empezará para todos al instante.</p>
         </div>
+        }
       </section>
 
       <aside class="rc-tarjeta panel-participantes" aria-label="Participantes conectados">

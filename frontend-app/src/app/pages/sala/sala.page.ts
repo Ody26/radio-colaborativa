@@ -24,7 +24,10 @@ import {
   createOutline,
   exitOutline,
   musicalNotesOutline,
+  playCircle,
   shareSocialOutline,
+  volumeHighOutline,
+  volumeMuteOutline,
 } from 'ionicons/icons';
 
 import {
@@ -42,10 +45,13 @@ import { SalasApiService } from '../../core/api/salas-api.service';
 import { AvisosService } from '../../core/avisos/avisos.service';
 import type { Pista } from '../../core/modelos/catalogo';
 import { SesionService } from '../../core/sesion/sesion.service';
+import { RelojServidorService } from '../../core/tiempo-real/reloj-servidor.service';
 import { TiempoRealService } from '../../core/tiempo-real/tiempo-real.service';
+import { formatearDuracion } from '../../core/utilidades/tiempo';
 import { APODO_MAXIMO, APODO_MINIMO } from '../../core/validacion/reglas';
 
 import { ColaService } from './cola.service';
+import { ReproductorService } from './reproductor.service';
 import { SalaEnVivoService } from './sala-en-vivo.service';
 
 const CONSULTA_PANTALLA_GRANDE = '(min-width: 992px)';
@@ -58,7 +64,7 @@ const ETIQUETAS_CONEXION = {
 
 @Component({
   selector: 'app-sala',
-  providers: [ColaService, TiempoRealService, SalaEnVivoService],
+  providers: [ColaService, TiempoRealService, RelojServidorService, ReproductorService, SalaEnVivoService],
   templateUrl: 'sala.page.html',
   styleUrls: ['sala.page.scss'],
   imports: [
@@ -91,6 +97,8 @@ export class SalaPage implements OnInit {
   protected readonly sesion = inject(SesionService);
   protected readonly cola = inject(ColaService);
   protected readonly enVivo = inject(SalaEnVivoService);
+  protected readonly reproductor = inject(ReproductorService);
+  protected readonly formatearDuracion = formatearDuracion;
   protected readonly obtenerIniciales = obtenerIniciales;
 
   readonly participantesAbiertos = signal(false);
@@ -101,13 +109,33 @@ export class SalaPage implements OnInit {
 
   protected readonly pantallaAncha = window.matchMedia('(min-width: 768px)').matches;
   protected readonly etiquetaConexion = computed(() => ETIQUETAS_CONEXION[this.enVivo.conexion()]);
+  protected readonly porcentajeEntero = computed(() => Math.round(this.reproductor.porcentaje()));
+  protected readonly estadoSonando = computed(() => {
+    if (this.reproductor.bloqueado()) {
+      return 'Toca para escuchar';
+    }
+    if (this.reproductor.porEmpezar()) {
+      return 'Empieza en un momento…';
+    }
+    return this.reproductor.cargando() ? 'Cargando…' : 'Sonando · sincronizado';
+  });
   protected readonly ultimoMensaje = computed(() => this.enVivo.mensajes().at(-1) ?? null);
   protected readonly mensajesNuevos = computed(() =>
     this.chatAbierto() ? 0 : Math.max(this.enVivo.mensajes().length - this.mensajesLeidos(), 0),
   );
 
   constructor() {
-    addIcons({ add, chatbubblesOutline, createOutline, exitOutline, musicalNotesOutline, shareSocialOutline });
+    addIcons({
+      add,
+      chatbubblesOutline,
+      createOutline,
+      exitOutline,
+      musicalNotesOutline,
+      playCircle,
+      shareSocialOutline,
+      volumeHighOutline,
+      volumeMuteOutline,
+    });
     const consulta = window.matchMedia(CONSULTA_PANTALLA_GRANDE);
     const alCambiar = (evento: MediaQueryListEvent) => this.pantallaGrande.set(evento.matches);
     consulta.addEventListener('change', alCambiar);

@@ -128,6 +128,65 @@
   font-weight: 700;
 }
 
+.detalle-sonando {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  h2,
+  p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.progreso {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--rc-texto-sobre-tinta);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.barra {
+  flex: 1;
+  height: 8px;
+  border-radius: 8px;
+  background: var(--rc-tinta-suave);
+  overflow: hidden;
+}
+
+.relleno {
+  height: 100%;
+  border-radius: 8px;
+  background: var(--rc-menta);
+  transition: width 0.5s linear;
+}
+
+.controles {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.boton-escuchar {
+  --border-radius: 999px;
+  margin: 0;
+  font-weight: 700;
+}
+
+.boton-silencio {
+  --color: #ffffff;
+  margin: 0;
+}
+
 .panel-participantes {
   display: none;
 
@@ -347,7 +406,7 @@
   .sonando {
     grid-area: sonando;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
     padding: 24px;
 
     app-vinilo {
