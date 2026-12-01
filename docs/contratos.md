@@ -124,6 +124,13 @@ Códigos de cierre: `4401` token inválido, de otra sala o sin autenticar a tiem
 - `reproduccion.fallo` con `{ id_elemento }`: si lo reporta al menos la mitad de los oyentes conectados (mínimo uno), se emite `reproduccion.omitida` y se avanza. Los reportes de una canción que ya no suena se ignoran.
 - Al reconectarse, `sala.estado` trae la reproducción vigente.
 
+### Vigencia de la sala
+
+- Mientras la sala tenga oyentes conectados, realtime-sync renueva cada 30 s el vencimiento de todas sus claves a 2 h (`TTL_SALA_INACTIVA_HORAS`), sin pasar de `fecha_expiracion` (24 h desde la creación).
+- Cuando se va el último oyente, la sala vence 2 h después si nadie vuelve. room-queue también renueva el vencimiento con cada alta, voto o cambio de apodo.
+- Si la sala desaparece con oyentes conectados (llegó a las 24 h), se cierran sus conexiones con `4404`.
+- Cada conexión deja un latido en `sala:{id_sala}:latidos`. Las conexiones sin latido en los últimos 90 s (por ejemplo, tras un reinicio abrupto) se eliminan y, si era la última de ese participante, se emite `participante.salio`.
+
 Efectos disponibles: `aplausos`, `risas`, `bocina`, `redoble`, `campana`, `abucheo`.
 
 ## Redis
@@ -147,6 +154,7 @@ Un único Redis compartido. Cada clave pertenece al servicio que la escribe; los
 | `sala:{id_sala}:sonando` | String `id_elemento` | room-queue |
 | `sala:{id_sala}:reproduccion` | Hash `estado`, `elemento` (JSON), `iniciado_en_ms`, `duracion` | realtime-sync |
 | `sala:{id_sala}:reportes_fallo` | Set de participantes que reportaron fallo de la canción actual | realtime-sync |
+| `sala:{id_sala}:latidos` | Sorted Set `id_conexion → último latido (ms)` | realtime-sync |
 | `sala:{id_sala}:bloqueo_avance` | String con TTL de 5 s, evita dos avances simultáneos | realtime-sync |
 | `sala:{id_sala}:chat` | List (últimos 100) | realtime-sync |
 | `sala:{id_sala}:conexiones` | Hash `id_conexion → id_participante` | realtime-sync |

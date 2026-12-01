@@ -78,14 +78,22 @@ async def autenticar(websocket: WebSocket, redis: Redis, codigo: str) -> Conexio
 
 async def registrar(redis: Redis, conexion: Conexion) -> None:
     ya_conectado = conexion.id_participante in await sala.ids_conectados(redis, conexion.id_sala)
-    await redis.hset(claves.conexiones(conexion.id_sala), conexion.id_conexion, conexion.id_participante)
-    await sala.alinear_vigencia(redis, conexion.id_sala, claves.conexiones(conexion.id_sala))
+    async with redis.pipeline(transaction=True) as pipeline:
+        pipeline.hset(claves.conexiones(conexion.id_sala), conexion.id_conexion, conexion.id_participante)
+        pipeline.zadd(claves.latidos(conexion.id_sala), {conexion.id_conexion: int(time.time() * 1000)})
+        await pipeline.execute()
+    await sala.alinear_vigencia(
+        redis, conexion.id_sala, claves.conexiones(conexion.id_sala), claves.latidos(conexion.id_sala)
+    )
     if not ya_conectado:
         await _publicar_participante(redis, conexion, "participante.unido")
 
 
 async def desregistrar(redis: Redis, conexion: Conexion) -> None:
-    await redis.hdel(claves.conexiones(conexion.id_sala), conexion.id_conexion)
+    async with redis.pipeline(transaction=True) as pipeline:
+        pipeline.hdel(claves.conexiones(conexion.id_sala), conexion.id_conexion)
+        pipeline.zrem(claves.latidos(conexion.id_sala), conexion.id_conexion)
+        await pipeline.execute()
     if conexion.id_participante not in await sala.ids_conectados(redis, conexion.id_sala):
         await _publicar_participante(redis, conexion, "participante.salio")
 
