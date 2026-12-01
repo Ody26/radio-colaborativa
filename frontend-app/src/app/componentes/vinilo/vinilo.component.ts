@@ -5,7 +5,13 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   template: `
     <div class="disco" [class.girando]="girando()">
       <div class="surco">
-        <div class="etiqueta" [style.background]="color()"><span class="centro"></span></div>
+        <div
+          class="etiqueta"
+          [style.background-color]="color()"
+          [style.background-image]="portada() ? 'url(' + portada() + ')' : null"
+        >
+          <span class="centro"></span>
+        </div>
       </div>
     </div>
   `,
@@ -33,6 +39,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       border: 2px solid #3a3254;
     }
     .etiqueta {
+      background-position: center;
+      background-size: cover;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -67,4 +75,5 @@ export class ViniloComponent {
   readonly tamano = input(190);
   readonly color = input('var(--ion-color-secondary)');
   readonly girando = input(false);
+  readonly portada = input<string | null>(null);
 }

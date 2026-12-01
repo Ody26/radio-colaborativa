@@ -38,7 +38,15 @@ export type EventoServidor =
   | { tipo: 'chat.mensaje'; datos: MensajeChat }
   | { tipo: 'efecto.reproducir'; datos: { id_efecto: IdEfecto; participante: Participante } }
   | { tipo: 'reproduccion.estado'; datos: EstadoReproduccion }
+  | { tipo: 'reproduccion.omitida'; datos: { id_elemento: string; motivo: string } }
   | { tipo: 'tiempo.pong'; datos: { cliente_ms: number; servidor_ms: number } }
   | { tipo: 'error'; datos: { detalle: string; reintentar_en?: number } };
 
 export type MotivoCierre = 'sesion' | 'sala' | 'llena';
+
+export const SIN_REPRODUCCION: EstadoReproduccion = {
+  estado: 'en_espera',
+  elemento: null,
+  iniciado_en_ms: null,
+  duracion: null,
+};
