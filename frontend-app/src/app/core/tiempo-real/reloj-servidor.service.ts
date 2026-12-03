@@ -12,6 +12,7 @@ const MEDICIONES_AL_CONECTAR = 5;
 const SEPARACION_MEDICIONES_MS = 300;
 const INTERVALO_REMEDICION_MS = 30_000;
 const MUESTRAS_GUARDADAS = 8;
+const MEDICIONES_AL_VOLVER = 3;
 
 @Injectable()
 export class RelojServidorService {
@@ -33,7 +34,15 @@ export class RelojServidorService {
       }
     });
     const remedicion = setInterval(() => this.medir(1), INTERVALO_REMEDICION_MS);
+    const alVolver = () => {
+      if (document.visibilityState === 'visible') {
+        this.muestras = [];
+        this.medir(MEDICIONES_AL_VOLVER);
+      }
+    };
+    document.addEventListener('visibilitychange', alVolver);
     inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('visibilitychange', alVolver);
       clearInterval(remedicion);
       this.temporizadores.forEach(clearTimeout);
     });
