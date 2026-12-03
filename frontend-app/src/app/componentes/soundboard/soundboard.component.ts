@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, output, signal } from '@angular/cor
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
+  bugOutline,
   handLeftOutline,
   happyOutline,
   megaphoneOutline,
@@ -79,6 +80,7 @@ export class SoundboardComponent implements OnDestroy {
 
   constructor() {
     addIcons({
+      bugOutline,
       handLeftOutline,
       happyOutline,
       megaphoneOutline,

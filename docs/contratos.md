@@ -131,7 +131,7 @@ Códigos de cierre: `4401` token inválido, de otra sala o sin autenticar a tiem
 - Si la sala desaparece con oyentes conectados (llegó a las 24 h), se cierran sus conexiones con `4404`.
 - Cada conexión deja un latido en `sala:{id_sala}:latidos`. Las conexiones sin latido en los últimos 90 s (por ejemplo, tras un reinicio abrupto) se eliminan y, si era la última de ese participante, se emite `participante.salio`.
 
-Efectos disponibles: `aplausos`, `risas`, `bocina`, `redoble`, `campana`, `abucheo`.
+Efectos disponibles: `aplausos`, `risas`, `bocina`, `redoble`, `campana`, `abucheo`, `grillos`. Los audios viven en `frontend-app/src/assets/sonidos/<id_efecto>.mp3` y duran 3 s como máximo.
 
 ## Redis
 

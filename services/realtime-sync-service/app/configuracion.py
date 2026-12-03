@@ -11,7 +11,7 @@ LONGITUD_MAXIMA_MENSAJE = 280
 SEGUNDOS_PARA_AUTENTICAR = 5
 SEGUNDOS_ENTRE_REINTENTOS_PUBSUB = 2
 
-EFECTOS_DISPONIBLES = frozenset({"aplausos", "risas", "bocina", "redoble", "campana", "abucheo"})
+EFECTOS_DISPONIBLES = frozenset({"aplausos", "risas", "bocina", "redoble", "campana", "abucheo", "grillos"})
 
 LIMITE_CHAT = LimiteFrecuencia(accion="chat", maximo=5, ventana_segundos=10)
 LIMITE_EFECTOS = LimiteFrecuencia(accion="efecto", maximo=1, ventana_segundos=3)
