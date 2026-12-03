@@ -30,6 +30,7 @@ import {
   volumeMuteOutline,
 } from 'ionicons/icons';
 
+import { AvisoConexionComponent } from '../../componentes/aviso-conexion/aviso-conexion.component';
 import {
   AvataresParticipantesComponent,
   obtenerIniciales,
@@ -82,6 +83,7 @@ const ETIQUETAS_CONEXION = {
     IonLabel,
     IonNote,
     AvataresParticipantesComponent,
+    AvisoConexionComponent,
     BuscadorCancionesComponent,
     ListaColaComponent,
     PanelChatComponent,

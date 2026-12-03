@@ -153,6 +153,8 @@
       }
     </div>
 
+    <app-aviso-conexion [conexionSala]="enVivo.conexion()" />
+
     @if (enVivo.efectoReciente(); as efecto) {
     <div class="aviso-efecto" role="status"><strong>{{ efecto.apodo }}</strong> lanzó {{ efecto.etiqueta }}</div>
     }

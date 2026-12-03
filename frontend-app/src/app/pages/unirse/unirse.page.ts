@@ -14,6 +14,7 @@ import {
 } from '@ionic/angular';
 import { finalize } from 'rxjs';
 
+import { AvisoConexionComponent } from '../../componentes/aviso-conexion/aviso-conexion.component';
 import { ViniloComponent } from '../../componentes/vinilo/vinilo.component';
 import { obtenerMensajeError } from '../../core/api/mensaje-error';
 import { SalasApiService } from '../../core/api/salas-api.service';
@@ -37,6 +38,7 @@ import { APODO_MAXIMO, APODO_MINIMO } from '../../core/validacion/reglas';
     IonButton,
     IonSpinner,
     ViniloComponent,
+    AvisoConexionComponent,
   ],
 })
 export class UnirsePage implements OnInit {
