@@ -15,12 +15,15 @@ import { routes } from './app/app.routes';
 import { ConfiguracionService } from './app/core/configuracion/configuracion.service';
 import { autenticacionInterceptor } from './app/core/interceptores/autenticacion.interceptor';
 import { enrutadorServiciosInterceptor } from './app/core/interceptores/enrutador-servicios.interceptor';
+import { reintentoInterceptor } from './app/core/interceptores/reintento.interceptor';
 
 bootstrapApplication(AppComponent, {
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideIonicAngular(),
-    provideHttpClient(withInterceptors([autenticacionInterceptor, enrutadorServiciosInterceptor])),
+    provideHttpClient(
+      withInterceptors([autenticacionInterceptor, enrutadorServiciosInterceptor, reintentoInterceptor]),
+    ),
     provideAppInitializer(() => inject(ConfiguracionService).cargar()),
     provideRouter(routes, withPreloading(PreloadAllModules), withComponentInputBinding()),
   ],

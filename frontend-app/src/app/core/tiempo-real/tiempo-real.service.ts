@@ -15,6 +15,8 @@ const CIERRES_DEFINITIVOS = new Map<number, MotivoCierre>([
 ]);
 const ESPERA_INICIAL_MS = 1000;
 const ESPERA_MAXIMA_MS = 15000;
+const INTERVALO_LATIDO_MS = 15_000;
+const SILENCIO_MAXIMO_MS = 35_000;
 
 @Injectable()
 export class TiempoRealService implements OnDestroy {
@@ -27,6 +29,8 @@ export class TiempoRealService implements OnDestroy {
   private token = '';
   private intentos = 0;
   private temporizador?: ReturnType<typeof setTimeout>;
+  private latido?: ReturnType<typeof setInterval>;
+  private ultimoMensaje = 0;
   private cerradoAProposito = false;
 
   readonly estado = signal<EstadoConexion>('desconectado');
@@ -39,6 +43,8 @@ export class TiempoRealService implements OnDestroy {
     this.cerradoAProposito = false;
     this.intentos = 0;
     window.addEventListener('online', this.alRecuperarRed);
+    document.addEventListener('visibilitychange', this.alVolverALaPestana);
+    this.latido = setInterval(() => this.vigilarLatido(), INTERVALO_LATIDO_MS);
     this.abrir();
   }
 
@@ -58,6 +64,8 @@ export class TiempoRealService implements OnDestroy {
     this.cerradoAProposito = true;
     clearTimeout(this.temporizador);
     window.removeEventListener('online', this.alRecuperarRed);
+    document.removeEventListener('visibilitychange', this.alVolverALaPestana);
+    clearInterval(this.latido);
     this.socket?.close(1000);
     this.socket = undefined;
     this.estado.set('desconectado');
@@ -73,6 +81,7 @@ export class TiempoRealService implements OnDestroy {
     const url = `${this.configuracion.servicios.urlRealtimeSync}/ws/salas/${encodeURIComponent(this.codigo)}`;
     const socket = new WebSocket(url);
     this.socket = socket;
+    this.ultimoMensaje = Date.now();
     this.estado.set(this.intentos === 0 ? 'conectando' : 'reconectando');
 
     socket.onopen = () => socket.send(JSON.stringify({ tipo: 'autenticar', datos: { token: this.token } }));
@@ -92,6 +101,7 @@ export class TiempoRealService implements OnDestroy {
   }
 
   private recibir(texto: string): void {
+    this.ultimoMensaje = Date.now();
     let evento: EventoServidor;
     try {
       evento = JSON.parse(texto) as EventoServidor;
@@ -112,11 +122,40 @@ export class TiempoRealService implements OnDestroy {
     this.temporizador = setTimeout(() => this.abrir(), espera);
   }
 
+  // Un WebSocket puede quedar abierto sin red real (celular dormido, cambio de Wi-Fi) y el navegador
+  // no lo nota por minutos; si el servidor no responde a los pings, se fuerza el cierre y la reconexión.
+  private vigilarLatido(): void {
+    if (this.estado() !== 'conectado') {
+      return;
+    }
+    if (Date.now() - this.ultimoMensaje > SILENCIO_MAXIMO_MS) {
+      this.reconectarAhora();
+      return;
+    }
+    this.enviar('tiempo.ping', { cliente_ms: Date.now() });
+  }
+
+  private reconectarAhora(): void {
+    clearTimeout(this.temporizador);
+    const anterior = this.socket;
+    this.socket = undefined;
+    anterior?.close();
+    this.intentos = 1;
+    this.abrir();
+  }
+
   private readonly alRecuperarRed = (): void => {
     if (this.estado() === 'reconectando') {
-      clearTimeout(this.temporizador);
-      this.intentos = 0;
-      this.abrir();
+      this.reconectarAhora();
+    }
+  };
+
+  private readonly alVolverALaPestana = (): void => {
+    if (document.visibilityState !== 'visible') {
+      return;
+    }
+    if (this.estado() === 'reconectando' || Date.now() - this.ultimoMensaje > SILENCIO_MAXIMO_MS) {
+      this.reconectarAhora();
     }
   };
 }

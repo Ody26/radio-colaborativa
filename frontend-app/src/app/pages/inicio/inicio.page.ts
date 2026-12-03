@@ -6,6 +6,7 @@ import { addIcons } from 'ionicons';
 import { add } from 'ionicons/icons';
 import { finalize, switchMap } from 'rxjs';
 
+import { AvisoConexionComponent } from '../../componentes/aviso-conexion/aviso-conexion.component';
 import { ViniloComponent } from '../../componentes/vinilo/vinilo.component';
 import { obtenerMensajeError } from '../../core/api/mensaje-error';
 import { SalasApiService } from '../../core/api/salas-api.service';
@@ -16,7 +17,16 @@ import { NOMBRE_SALA_MAXIMO, NOMBRE_SALA_MINIMO, PATRON_CODIGO_SALA } from '../.
   selector: 'app-inicio',
   templateUrl: 'inicio.page.html',
   styleUrls: ['inicio.page.scss'],
-  imports: [ReactiveFormsModule, IonContent, IonInput, IonButton, IonIcon, IonSpinner, ViniloComponent],
+  imports: [
+    ReactiveFormsModule,
+    IonContent,
+    IonInput,
+    IonButton,
+    IonIcon,
+    IonSpinner,
+    ViniloComponent,
+    AvisoConexionComponent,
+  ],
 })
 export class InicioPage {
   private readonly salasApi = inject(SalasApiService);
