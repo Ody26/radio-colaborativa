@@ -121,7 +121,7 @@ export class SalaEnVivoService {
   }
 
   private mostrarEfecto(id: IdEfecto, apodo: string): void {
-    this.sonidos.reproducir(id);
+    void this.sonidos.reproducir(id);
     const efecto = EFECTOS.find((candidato) => candidato.id === id);
     if (!efecto) {
       return;
